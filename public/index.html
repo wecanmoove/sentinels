@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SentinelOps | Agent IA Autonome de Resilience Operationnelle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<style>
+  :root {
+    --bg-0: #070B16;
+    --bg-1: #0C1226;
+    --glass: rgba(255, 255, 255, 0.045);
+    --glass-strong: rgba(255, 255, 255, 0.08);
+    --stroke: rgba(255, 255, 255, 0.10);
+    --bleu: #2E52D8;
+    --bleu-deep: #002395;
+    --rouge: #ED2939;
+    --blanc: #F4F6FC;
+    --muted: #8B93AD;
+    --ok: #35C98E;
+    --warn: #F2B33D;
+    --radius: 16px;
+    --font-display: "Space Grotesk", sans-serif;
+    --font-body: "IBM Plex Sans", sans-serif;
+    --font-mono: "IBM Plex Mono", monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(0, 35, 149, 0.35), transparent 60%),
+      radial-gradient(700px 420px at 95% 8%, rgba(237, 41, 57, 0.16), transparent 55%),
+      var(--bg-0);
+    color: var(--blanc);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 22px 72px; }
+
+  /* Header */
+  header { display: flex; align-items: center; gap: 18px; margin-bottom: 34px; }
+  .badge-shield {
+    width: 52px; height: 52px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: linear-gradient(150deg, rgba(46,82,216,.35), rgba(237,41,57,.22));
+    border: 1px solid var(--stroke);
+    border-radius: 14px;
+    backdrop-filter: blur(10px);
+  }
+  .badge-shield svg { width: 27px; height: 27px; }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.4vw, 2.15rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  h1 .ops { color: var(--rouge); }
+  .subtitle { color: var(--muted); font-size: .95rem; margin-top: 2px; }
+  .tricolore {
+    height: 3px; width: 120px; margin-top: 8px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--bleu-deep) 33%, var(--blanc) 33% 66%, var(--rouge) 66%);
+  }
+
+  /* Glass card base */
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--stroke);
+    border-radius: var(--radius);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 22px;
+  }
+  .card h2 {
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 500;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+  /* Form */
+  label { display: block; font-size: .82rem; color: var(--muted); margin: 14px 0 6px; }
+  input, textarea, select {
+    width: 100%;
+    background: rgba(7, 11, 22, 0.6);
+    border: 1px solid var(--stroke);
+    border-radius: 10px;
+    color: var(--blanc);
+    font-family: var(--font-body);
+    font-size: .92rem;
+    padding: 11px 13px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--bleu); }
+  textarea { resize: vertical; min-height: 96px; }
+
+  .btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 13px;
+    font-family: var(--font-display);
+    font-size: .98rem;
+    font-weight: 500;
+    letter-spacing: .02em;
+    color: #fff;
+    background: linear-gradient(120deg, var(--bleu-deep), var(--bleu));
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .2s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(46, 82, 216, 0.35); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-approve, .btn-reject {
+    width: auto; padding: 11px 22px; margin-top: 14px; margin-right: 10px;
+  }
+  .btn-approve { background: linear-gradient(120deg, #157A52, var(--ok)); }
+  .btn-reject { background: linear-gradient(120deg, #8E1420, var(--rouge)); }
+
+  /* Pipeline */
+  .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 980px) { .pipeline { grid-template-columns: 1fr; } }
+  .agent {
+    background: var(--glass);
+    border: 1px solid var(--stroke);
+    border-radius: 12px;
+    padding: 14px;
+    position: relative;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .agent .role { font-family: var(--font-mono); font-size: .68rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+  .agent .name { font-family: var(--font-display); font-weight: 500; font-size: .98rem; margin: 3px 0 8px; }
+  .status {
+    display: inline-block; font-size: .7rem; font-weight: 600;
+    padding: 3px 9px; border-radius: 20px;
+    background: rgba(139, 147, 173, 0.15); color: var(--muted);
+  }
+  .agent.running { border-color: var(--bleu); box-shadow: 0 0 22px rgba(46, 82, 216, 0.35); }
+  .agent.running .status { background: rgba(46, 82, 216, 0.22); color: #9DB2F5; }
+  .agent.done { border-color: rgba(53, 201, 142, 0.5); }
+  .agent.done .status { background: rgba(53, 201, 142, 0.16); color: var(--ok); }
+  .agent.blocked { border-color: var(--rouge); box-shadow: 0 0 22px rgba(237, 41, 57, 0.3); }
+  .agent.blocked .status { background: rgba(237, 41, 57, 0.18); color: #F58A93; }
+  .agent .preview {
+    font-size: .74rem; color: var(--muted); margin-top: 8px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  /* Timeline */
+  .timeline-panel { max-height: 420px; overflow-y: auto; }
+  .tl-entry {
+    display: grid; grid-template-columns: 84px 130px 1fr; gap: 12px;
+    padding: 10px 4px; border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: .82rem;
+    animation: slideIn .35s ease both;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .tl-entry { animation: none; } }
+  .tl-time { font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
+  .tl-agent { font-family: var(--font-display); font-weight: 500; font-size: .8rem; }
+  .tl-content { color: #C6CCDF; white-space: pre-wrap; word-break: break-word; }
+  .c-vigie { color: #9DB2F5; } .c-limier { color: #7EDCC3; }
+  .c-diagnosticien { color: #F2B33D; } .c-artisan { color: #F58A93; }
+  .c-greffier { color: #C9A7F5; } .c-orchestrateur { color: var(--muted); }
+
+  /* Report */
+  .report-panel { margin-top: 20px; display: none; }
+  .report-body {
+    background: rgba(7, 11, 22, 0.55);
+    border: 1px solid var(--stroke);
+    border-radius: 12px;
+    padding: 22px 26px;
+    font-size: .9rem;
+    max-height: 560px; overflow-y: auto;
+  }
+  .report-body h1, .report-body h2, .report-body h3 {
+    font-family: var(--font-display); margin: 18px 0 8px; color: var(--blanc);
+  }
+  .report-body h1 { font-size: 1.3rem; } .report-body h2 { font-size: 1.1rem; }
+  .report-body p, .report-body li { color: #C6CCDF; margin-bottom: 6px; }
+  .report-body table { border-collapse: collapse; margin: 10px 0; }
+  .report-body th, .report-body td { border: 1px solid var(--stroke); padding: 6px 12px; }
+  .report-body code { font-family: var(--font-mono); background: rgba(255,255,255,0.07); padding: 1px 5px; border-radius: 4px; }
+
+  .dl-btn {
+    margin-top: 14px; padding: 10px 20px; width: auto;
+    background: transparent; border: 1px solid var(--bleu);
+    color: #9DB2F5; border-radius: 10px; cursor: pointer;
+    font-family: var(--font-display); font-size: .88rem;
+    transition: background .2s;
+  }
+  .dl-btn:hover { background: rgba(46, 82, 216, 0.15); }
+
+  /* Approval */
+  .approval-panel {
+    display: none; margin-top: 20px;
+    border: 1px solid var(--rouge);
+    box-shadow: 0 0 34px rgba(237, 41, 57, 0.18);
+  }
+  .approval-panel h2 { color: #F58A93; }
+  .risk-chip {
+    display: inline-block; font-weight: 600; font-size: .8rem;
+    padding: 4px 12px; border-radius: 20px; margin-bottom: 10px;
+    background: rgba(237, 41, 57, 0.16); color: #F58A93;
+  }
+  .plan-box {
+    background: rgba(7, 11, 22, 0.55); border: 1px solid var(--stroke);
+    border-radius: 10px; padding: 16px; font-size: .86rem;
+    color: #C6CCDF; white-space: pre-wrap; max-height: 260px; overflow-y: auto;
+  }
+
+  /* Spinner */
+  .loader { display: none; align-items: center; gap: 12px; margin-top: 18px; color: var(--muted); font-size: .88rem; }
+  .spinner {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.15); border-top-color: var(--bleu);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .meta-line { font-family: var(--font-mono); font-size: .74rem; color: var(--muted); margin-top: 12px; }
+  footer { margin-top: 46px; text-align: center; color: var(--muted); font-size: .78rem; }
+  footer a { color: #9DB2F5; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge-shield" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2L4 5.5V11c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5.5L12 2z"
+              stroke="#F4F6FC" stroke-width="1.6" fill="rgba(46,82,216,0.25)"/>
+        <path d="M8.5 12l2.4 2.4L15.5 9.8" stroke="#ED2939" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Sentinel<span class="ops">Ops</span></h1>
+      <div class="subtitle">Agent IA Autonome de Resilience Operationnelle. Societe de 5 agents Qwen sur Alibaba Cloud Function Compute.</div>
+      <div class="tricolore" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- Alert form -->
+    <section class="card">
+      <h2>Declaration d'alerte</h2>
+      <label for="service">Service impacte</label>
+      <input id="service" type="text" placeholder="service-paiement" value="service-paiement">
+
+      <label for="message">Message d'alerte</label>
+      <textarea id="message" placeholder="Description de l'alerte de production">Taux d'erreur HTTP 500 superieur a 40% sur l'API de paiement depuis 14h32. Latence P99 passee de 180ms a 8200ms. Les transactions CB echouent en masse.</textarea>
+
+      <label for="severity">Severite ANSSI</label>
+      <select id="severity">
+        <option value="P1">P1 : Critique</option>
+        <option value="P2" selected>P2 : Majeur</option>
+        <option value="P3">P3 : Modere</option>
+        <option value="P4">P4 : Mineur</option>
+      </select>
+
+      <button class="btn" id="triggerBtn">Declencher l'analyse</button>
+
+      <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <span>Analyse en cours... la societe d'agents delibere.</span>
+      </div>
+      <div class="meta-line" id="metaLine"></div>
+    </section>
+
+    <!-- Right column -->
+    <div>
+      <!-- Agent pipeline -->
+      <section class="pipeline" id="pipeline">
+        <div class="agent" data-agent="La Vigie">
+          <div class="role">Agent 01</div>
+          <div class="name">La Vigie</div>
+          <span class="status">En attente</span>
+          <div class="preview"></div>
+        </div>
+        <div class="agent" data-agent="Le Limier">
+          <div class="role">Agent 02</div>
+          <div class="name">Le Limier</div>
+          <span class="status">En attente</span>
+          <div class="preview"></div>
+        </div>
+        <div class="agent" data-agent="Le Diagnosticien">
+          <div class="role">Agent 03</div>
+          <div class="name">Le Diagnosticien</div>
+          <span class="status">En attente</span>
+          <div class="preview"></div>
+        </div>
+        <div class="agent" data-agent="L'Artisan">
+          <div class="role">Agent 04</div>
+          <div class="name">L'Artisan</div>
+          <span class="status">En attente</span>
+          <div class="preview"></div>
+        </div>
+        <div class="agent" data-agent="Le Greffier">
+          <div class="role">Agent 05</div>
+          <div class="name">Le Greffier</div>
+          <span class="status">En attente</span>
+          <div class="preview"></div>
+        </div>
+      </section>
+
+      <!-- Live timeline -->
+      <section class="card timeline-panel">
+        <h2>Journal des agents en temps reel</h2>
+        <div id="timeline"></div>
+      </section>
+
+      <!-- Human approval -->
+      <section class="card approval-panel" id="approvalPanel">
+        <h2>Approbation humaine requise</h2>
+        <span class="risk-chip" id="riskChip"></span>
+        <div class="plan-box" id="planBox"></div>
+        <div>
+          <button class="btn btn-approve" id="approveBtn">Approuver la remediation</button>
+          <button class="btn btn-reject" id="rejectBtn">Rejeter</button>
+        </div>
+      </section>
+
+      <!-- Post-incident report -->
+      <section class="card report-panel" id="reportPanel">
+        <h2>Rapport post-incident (NIS2 / ANSSI)</h2>
+        <div class="report-body" id="reportBody"></div>
+        <button class="dl-btn" id="downloadBtn">Telecharger le rapport (.md)</button>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    SentinelOps. Concu et developpe par Christophe Messana.
+    Propulse par Qwen (Alibaba Cloud DashScope) et Function Compute.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var triggerBtn = document.getElementById("triggerBtn");
+  var loader = document.getElementById("loader");
+  var timelineEl = document.getElementById("timeline");
+  var metaLine = document.getElementById("metaLine");
+  var reportPanel = document.getElementById("reportPanel");
+  var reportBody = document.getElementById("reportBody");
+  var downloadBtn = document.getElementById("downloadBtn");
+  var approvalPanel = document.getElementById("approvalPanel");
+  var riskChip = document.getElementById("riskChip");
+  var planBox = document.getElementById("planBox");
+  var approveBtn = document.getElementById("approveBtn");
+  var rejectBtn = document.getElementById("rejectBtn");
+
+  var currentResult = null;
+
+  var agentClassMap = {
+    "La Vigie": "c-vigie",
+    "Le Limier": "c-limier",
+    "Le Diagnosticien": "c-diagnosticien",
+    "L'Artisan": "c-artisan",
+    "Le Greffier": "c-greffier",
+    "Orchestrateur": "c-orchestrateur"
+  };
+
+  function agentCard(name) {
+    return document.querySelector('.agent[data-agent="' + name + '"]');
+  }
+
+  function setAgentStatus(name, cls, label, preview) {
+    var card = agentCard(name);
+    if (!card) return;
+    card.classList.remove("running", "done", "blocked");
+    if (cls) card.classList.add(cls);
+    card.querySelector(".status").textContent = label;
+    if (preview) card.querySelector(".preview").textContent = preview;
+  }
+
+  function resetUI() {
+    timelineEl.innerHTML = "";
+    reportPanel.style.display = "none";
+    approvalPanel.style.display = "none";
+    metaLine.textContent = "";
+    ["La Vigie", "Le Limier", "Le Diagnosticien", "L'Artisan", "Le Greffier"]
+      .forEach(function (n) { setAgentStatus(n, null, "En attente", " "); });
+  }
+
+  function fmtTime(iso) {
+    try { return new Date(iso).toLocaleTimeString("fr-FR"); }
+    catch (e) { return iso; }
+  }
+
+  function appendTimelineEntry(msg) {
+    var row = document.createElement("div");
+    row.className = "tl-entry";
+    var cls = agentClassMap[msg.agent] || "c-orchestrateur";
+    var text = msg.content.length > 900 ? msg.content.slice(0, 900) + " [...]" : msg.content;
+    row.innerHTML =
+      '<span class="tl-time">' + fmtTime(msg.timestamp) + "</span>" +
+      '<span class="tl-agent ' + cls + '">' + msg.agent + "</span>" +
+      '<span class="tl-content"></span>';
+    row.querySelector(".tl-content").textContent = text;
+    timelineEl.appendChild(row);
+    timelineEl.parentElement.scrollTop = timelineEl.parentElement.scrollHeight;
+  }
+
+  /**
+   * The backend returns the full result at once (non-streaming API).
+   * The timeline entries are animated one by one with a 400ms delay
+   * to visualize the agent society deliberating.
+   */
+  function animateTimeline(messages, done) {
+    var i = 0;
+    function next() {
+      if (i >= messages.length) { if (done) done(); return; }
+      var msg = messages[i];
+      appendTimelineEntry(msg);
+
+      if (msg.role === "user") {
+        setAgentStatus(msg.agent, "running", "En cours");
+      } else if (msg.role === "assistant") {
+        setAgentStatus(msg.agent, "done", "Termine", msg.content);
+      }
+      i += 1;
+      setTimeout(next, 400);
+    }
+    next();
+  }
+
+  function renderReport(markdown) {
+    reportBody.innerHTML = window.marked ? marked.parse(markdown) : markdown;
+    reportPanel.style.display = "block";
+  }
+
+  function showApproval(context) {
+    setAgentStatus("L'Artisan", "blocked", "Approbation requise");
+    riskChip.textContent = "Risque " + context.remediationRisk +
+      (context.remediationRisk === "critique" ? " : approbation RSSI + DSI" : " : approbation DSI");
+    planBox.textContent = context.remediationPlan;
+    approvalPanel.style.display = "block";
+  }
+
+  triggerBtn.addEventListener("click", function () {
+    var alert = {
+      service: document.getElementById("service").value.trim(),
+      message: document.getElementById("message").value.trim(),
+      severity: document.getElementById("severity").value,
+      timestamp: new Date().toISOString()
+    };
+    if (!alert.service || !alert.message) {
+      metaLine.textContent = "Renseignez le service et le message d'alerte.";
+      return;
+    }
+
+    resetUI();
+    triggerBtn.disabled = true;
+    loader.style.display = "flex";
+
+    fetch("/incident", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ alert: alert })
+    })
+      .then(function (r) {
+        if (!r.ok) return r.json().then(function (e) { throw new Error(e.error || r.statusText); });
+        return r.json();
+      })
+      .then(function (result) {
+        currentResult = result;
+        loader.style.display = "none";
+        metaLine.textContent = result.incidentId + " | " +
+          Math.round(result.durationMs / 1000) + "s | statut: " + result.status;
+
+        animateTimeline(result.context.timeline, function () {
+                if (result.status === "pending_approval") {
+            showApproval(result.context);
+          }
+          if (result.context.postIncidentReport) {
+            renderReport(result.context.postIncidentReport);
+          }
+          triggerBtn.disabled = false;
+        });
+      })
+      .catch(function (err) {
+        loader.style.display = "none";
+        triggerBtn.disabled = false;
+        metaLine.textContent = "Erreur: " + err.message;
+      });
+  });
+
+  function sendApproval(approved) {
+    if (!currentResult) return;
+    approveBtn.disabled = true;
+    rejectBtn.disabled = true;
+
+    fetch("/approval", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ context: currentResult.context, approved: approved })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        approvalPanel.style.display = "none";
+        approveBtn.disabled = false;
+        rejectBtn.disabled = false;
+        currentResult.context = res.context;
+
+        var last = res.context.timeline[res.context.timeline.length - 1];
+        appendTimelineEntry(last);
+        setAgentStatus("L'Artisan", approved ? "done" : "blocked",
+          approved ? "Execute" : "Rejete");
+        metaLine.textContent = currentResult.incidentId + " | statut: " + res.status;
+      })
+      .catch(function (err) {
+        approveBtn.disabled = false;
+        rejectBtn.disabled = false;
+        metaLine.textContent = "Erreur approbation: " + err.message;
+      });
+  }
+
+  approveBtn.addEventListener("click", function () { sendApproval(true); });
+  rejectBtn.addEventListener("click", function () { sendApproval(false); });
+
+  downloadBtn.addEventListener("click", function () {
+    if (!currentResult || !currentResult.context.postIncidentReport) return;
+    var blob = new Blob([currentResult.context.postIncidentReport],
+      { type: "text/markdown;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (currentResult.incidentId || "rapport") + "-PIR.md";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  });
+})();
+</script>
+</body>
+</html>
